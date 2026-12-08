@@ -1,0 +1,60 @@
+<resources>
+    <string name="app_name">Karnataka SSLC Master 2027</string>
+    <string name="app_tagline">Everything You Need to Score 100% in SSLC.</string>
+    <string name="academic_badge">Karnataka State Board • English Medium • 2026–2027</string>
+
+    <!-- Bottom Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_papers">Papers</string>
+    <string name="nav_practice">Practice</string>
+    <string name="nav_downloads">Downloads</string>
+    <string name="nav_profile">Profile</string>
+
+    <!-- Auth -->
+    <string name="sign_in_title">Welcome to SSLC Master 2027</string>
+    <string name="sign_in_subtitle">Sign in with Google to sync your study progress, bookmarks, timetable, mock test scores, and authorized administrator uploads.</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="sign_in_privacy_note">English Medium Only • Private Student Data • Zero Fake Papers</string>
+    <string name="sign_out">Sign Out</string>
+
+    <!-- Dashboard -->
+    <string name="exam_countdown_label">SSLC 2027 BOARD EXAM COUNTDOWN</string>
+    <string name="exam_date_caption">Expected: March 2027 • KSEAB Class 10</string>
+    <string name="days_label">DAYS</string>
+    <string name="hours_label">HRS</string>
+    <string name="minutes_label">MIN</string>
+    <string name="seconds_label">SEC</string>
+
+    <!-- Common -->
+    <string name="back_cd">Navigate back</string>
+    <string name="bookmark_cd">Toggle bookmark</string>
+    <string name="search_hint">Search chapters, papers, formulas…</string>
+    <string name="retry">Retry</string>
+    <string name="cancel">Cancel</string>
+    <string name="save">Save</string>
+    <string name="delete">Delete</string>
+    <string name="close">Close</string>
+
+    <!-- Honest Official Content Disclaimers -->
+    <string name="awaiting_official_upload">Awaiting Official Upload</string>
+    <string name="official_paper_notice">Only verified authentic PDFs uploaded by an administrator or imported by you are shown as downloadable papers. We never generate fake official KSEAB papers.</string>
+    <string name="practice_disclaimer">Original Study Reference — Not an Official KSEAB Exam Paper</string>
+
+    <!-- Ads & Privacy -->
+    <string name="bonus_practice_title">Optional Bonus Practice Set</string>
+    <string name="bonus_practice_desc">Voluntarily watch a short video advertisement to unlock 1 extra mixed-subject SSLC 2027 practice set (10 questions). Reward is granted only after full ad completion.</string>
+    <string name="watch_ad_unlock">Watch Ad &amp; Unlock</string>
+    <string name="ad_privacy_title">Teen &amp; Student Ad Privacy</string>
+    <string name="ad_privacy_desc">Non-personalized (non-behavioral) Unity Ads are enabled by default to protect Class 10 student privacy. Ads never interrupt active mock examinations.</string>
+
+    <!-- Creator Branding & Instagram -->
+    <string name="created_by_credit">Created by Preetam Badiger</string>
+    <string name="about_us_title">About Us</string>
+    <string name="about_us_desc">Karnataka SSLC Master 2027 is a dedicated English Medium study companion designed for Karnataka State Board (KSEAB) Class 10 students preparing for the 2026–2027 SSLC examination.</string>
+    <string name="instagram_heading">FOLLOW US ON INSTAGRAM</string>
+    <string name="instagram_username">\@king_preetam_45</string>
+    <string name="instagram_follow_button">FOLLOW US</string>
+    <string name="instagram_profile_url">https://www.instagram.com/king_preetam_45/</string>
+    <string name="instagram_logo_cd">Instagram logo</string>
+    <string name="instagram_open_error">Unable to open Instagram link on this device.</string>
+</resources>

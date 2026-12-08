@@ -1,0 +1,6 @@
+{
+  "name": "Karnataka SSLC Master 2027",
+  "description": "English Medium study app for Karnataka State Board Class 10 SSLC 2027 featuring model papers, previous year papers, LBA papers, chapter-wise notes, math formula book, timed mock tests, offline PDF reading, student profiles, and an admin content panel.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

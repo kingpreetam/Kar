@@ -1,0 +1,215 @@
+{
+  "entities": {
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Authorized administrator registry entry controlling access to the content upload panel.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Firebase Auth UID of the administrator." },
+        "email": { "type": "string", "description": "Verified administrator email address." },
+        "label": { "type": "string", "description": "Administrator display title." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["uid", "email", "label", "createdAt", "updatedAt"]
+    },
+    "LanguageConfig": {
+      "title": "LanguageConfig",
+      "description": "Global admin-configurable applicable language subjects and SSLC 2027 examination date.",
+      "type": "object",
+      "properties": {
+        "enabledSubjectIds": { "type": "array", "description": "Bounded list of enabled Karnataka SSLC subject IDs (max 10)." },
+        "firstLanguageLabel": { "type": "string", "description": "Configured First Language subject label." },
+        "secondLanguageLabel": { "type": "string", "description": "Configured Second Language subject label." },
+        "thirdLanguageLabel": { "type": "string", "description": "Configured Third Language subject label." },
+        "examDateEpochMillis": { "type": "integer", "description": "Target SSLC 2027 exam start timestamp in UTC milliseconds." },
+        "updatedBy": { "type": "string", "description": "UID of admin who last updated configuration." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["enabledSubjectIds", "firstLanguageLabel", "secondLanguageLabel", "thirdLanguageLabel", "examDateEpochMillis", "updatedBy", "createdAt", "updatedAt"]
+    },
+    "QuestionPaper": {
+      "title": "QuestionPaper",
+      "description": "Admin-uploaded authentic question paper metadata (24 Model Papers, Previous Year 2017-2026, or LBA papers).",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Paper display title." },
+        "category": { "type": "string", "enum": ["model", "previous_year", "lba"], "description": "Paper category." },
+        "subjectId": { "type": "string", "description": "Subject identifier." },
+        "chapterName": { "type": "string", "description": "Optional chapter name for LBA papers." },
+        "examYear": { "type": "integer", "description": "Examination year (2017 to 2027)." },
+        "modelNumber": { "type": "integer", "description": "Model paper slot number (1-24 for model papers, 0 otherwise)." },
+        "sourceLabel": { "type": "string", "enum": ["official_kseab", "school_lba", "study_reference"], "description": "Honest provenance tag." },
+        "status": { "type": "string", "enum": ["published", "draft"], "description": "Publication visibility state." },
+        "pdfUrl": { "type": "string", "description": "Optional verified HTTPS URL to the PDF file." },
+        "localFileName": { "type": "string", "description": "Optional sanitized local PDF file name imported on device." },
+        "answerKeyUrl": { "type": "string", "description": "Optional verified HTTPS URL to the answer key PDF." },
+        "answerKeyText": { "type": "string", "description": "Optional inline official answer key text." },
+        "solutionUrl": { "type": "string", "description": "Optional verified HTTPS URL to detailed solutions PDF." },
+        "solutionText": { "type": "string", "description": "Optional inline detailed step-by-step solutions." },
+        "pageCount": { "type": "integer", "description": "Optional total page count if known." },
+        "fileSizeKb": { "type": "integer", "description": "Optional PDF file size in KB." },
+        "uploadedBy": { "type": "string", "description": "UID of administrator who added the record." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["title", "category", "subjectId", "examYear", "modelNumber", "sourceLabel", "status", "pageCount", "fileSizeKb", "uploadedBy", "createdAt", "updatedAt"]
+    },
+    "StudyMaterial": {
+      "title": "StudyMaterial",
+      "description": "Admin-managed chapter notes, 1/2/3/4-mark questions, MCQs, fill-in-the-blanks, true/false, textbook solutions, and math problems.",
+      "type": "object",
+      "properties": {
+        "subjectId": { "type": "string", "description": "Subject identifier." },
+        "chapterId": { "type": "string", "description": "Chapter identifier." },
+        "chapterName": { "type": "string", "description": "Chapter display title." },
+        "materialType": { "type": "string", "enum": ["note", "one_mark", "two_mark", "three_mark", "four_mark", "mcq", "fill_blank", "true_false", "textbook_solution", "important_q", "lba_question", "math_problem"], "description": "Type of study material." },
+        "title": { "type": "string", "description": "Short heading or prompt." },
+        "content": { "type": "string", "description": "Full note body or question statement." },
+        "answer": { "type": "string", "description": "Optional solution or explanation text." },
+        "options": { "type": "array", "description": "Optional MCQ options list (max 6 strings)." },
+        "correctOptionIndex": { "type": "integer", "description": "Optional 0-based index of correct MCQ option (-1 if not MCQ)." },
+        "marks": { "type": "integer", "description": "Marks weightage (0 to 10)." },
+        "status": { "type": "string", "enum": ["published", "draft"], "description": "Publication visibility state." },
+        "updatedBy": { "type": "string", "description": "UID of administrator who created or updated the item." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["subjectId", "chapterId", "chapterName", "materialType", "title", "content", "marks", "status", "updatedBy", "createdAt", "updatedAt"]
+    },
+    "StudentProfile": {
+      "title": "StudentProfile",
+      "description": "Private student profile containing study metrics and preferences, isolated strictly to the owner UID.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "displayName": { "type": "string", "description": "Student name." },
+        "schoolName": { "type": "string", "description": "Optional school name." },
+        "studentClass": { "type": "string", "description": "Class label (Class 10 SSLC)." },
+        "academicYear": { "type": "string", "description": "Academic year (2026-2027)." },
+        "medium": { "type": "string", "description": "Instruction medium (English Medium)." },
+        "selectedFirstLang": { "type": "string", "description": "Selected first language label." },
+        "selectedSecondLang": { "type": "string", "description": "Selected second language label." },
+        "selectedThirdLang": { "type": "string", "description": "Selected third language label." },
+        "targetPercent": { "type": "integer", "description": "Student target board percentage (35 to 100)." },
+        "completedChaptersCount": { "type": "integer", "description": "Count of completed chapters." },
+        "totalMockTests": { "type": "integer", "description": "Total completed mock/practice tests." },
+        "averageScorePercent": { "type": "number", "description": "Average test score percentage (0 to 100)." },
+        "studyStreakDays": { "type": "integer", "description": "Consecutive study days streak." },
+        "dailyQuizLastDate": { "type": "string", "description": "Optional YYYY-MM-DD of most recent daily quiz completion." },
+        "bonusPracticeUnlockedCount": { "type": "integer", "description": "Count of bonus practice sets unlocked via completed Unity rewarded ads." },
+        "adNonBehavioral": { "type": "boolean", "description": "Student privacy preference for non-personalized ads." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "displayName", "studentClass", "academicYear", "medium", "selectedFirstLang", "selectedSecondLang", "selectedThirdLang", "targetPercent", "completedChaptersCount", "totalMockTests", "averageScorePercent", "studyStreakDays", "bonusPracticeUnlockedCount", "adNonBehavioral", "createdAt", "updatedAt"]
+    },
+    "Bookmark": {
+      "title": "Bookmark",
+      "description": "Student-saved favourite question, paper, formula, or note.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "itemType": { "type": "string", "enum": ["question", "paper", "formula", "note"], "description": "Bookmarked item type." },
+        "itemId": { "type": "string", "description": "Identifier of the bookmarked item." },
+        "subjectId": { "type": "string", "description": "Associated subject ID." },
+        "title": { "type": "string", "description": "Short display title." },
+        "subtitle": { "type": "string", "description": "Optional secondary detail." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "itemType", "itemId", "subjectId", "title", "createdAt", "updatedAt"]
+    },
+    "TestAttempt": {
+      "title": "TestAttempt",
+      "description": "Immutable record of a completed mock test, practice test, LBA test, daily quiz, or bonus practice test.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "testMode": { "type": "string", "enum": ["mock", "practice", "lba", "daily_quiz", "bonus_practice"], "description": "Type of assessment." },
+        "subjectId": { "type": "string", "description": "Subject ID or 'all'." },
+        "subjectName": { "type": "string", "description": "Readable subject title." },
+        "title": { "type": "string", "description": "Assessment title." },
+        "totalQuestions": { "type": "integer", "description": "Number of questions in the attempt." },
+        "correctCount": { "type": "integer", "description": "Correct answers count." },
+        "incorrectCount": { "type": "integer", "description": "Incorrect answers count." },
+        "unansweredCount": { "type": "integer", "description": "Unanswered questions count." },
+        "scorePercent": { "type": "number", "description": "Percentage score (0 to 100)." },
+        "durationSeconds": { "type": "integer", "description": "Elapsed exam time in seconds." },
+        "status": { "type": "string", "enum": ["completed"], "description": "Terminal status." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "testMode", "subjectId", "subjectName", "title", "totalQuestions", "correctCount", "incorrectCount", "unansweredCount", "scorePercent", "durationSeconds", "status", "createdAt"]
+    },
+    "TimetableSlot": {
+      "title": "TimetableSlot",
+      "description": "Personal study timetable entry owned by the student.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "dayOfWeek": { "type": "string", "enum": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], "description": "Day of week." },
+        "timeLabel": { "type": "string", "description": "Human-readable time slot e.g. 06:00 AM - 07:00 AM." },
+        "subjectId": { "type": "string", "description": "Subject ID." },
+        "topic": { "type": "string", "description": "Planned study topic." },
+        "durationMinutes": { "type": "integer", "description": "Duration in minutes (5 to 480)." },
+        "completed": { "type": "boolean", "description": "Whether slot is marked done for this week." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "dayOfWeek", "timeLabel", "subjectId", "topic", "durationMinutes", "completed", "createdAt", "updatedAt"]
+    },
+    "ChapterProgress": {
+      "title": "ChapterProgress",
+      "description": "Student mastery tracking for an individual Karnataka SSLC syllabus chapter.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "subjectId": { "type": "string", "description": "Subject identifier." },
+        "chapterId": { "type": "string", "description": "Chapter identifier." },
+        "completed": { "type": "boolean", "description": "Whether chapter revision is marked complete." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "subjectId", "chapterId", "completed", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Authorized administrator registry."
+    },
+    "/app_config/{configId}": {
+      "schema": { "$ref": "#/entities/LanguageConfig" },
+      "description": "Global applicable language subject configuration (doc ID: languages)."
+    },
+    "/papers/{paperId}": {
+      "schema": { "$ref": "#/entities/QuestionPaper" },
+      "description": "Published and draft official model, previous year, and LBA question papers."
+    },
+    "/study_materials/{materialId}": {
+      "schema": { "$ref": "#/entities/StudyMaterial" },
+      "description": "Admin-managed chapter notes, important questions, MCQs, and textbook solutions."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/StudentProfile" },
+      "description": "Private student profile isolated strictly to request.auth.uid."
+    },
+    "/users/{userId}/bookmarks/{bookmarkId}": {
+      "schema": { "$ref": "#/entities/Bookmark" },
+      "description": "Student bookmarked questions, papers, formulas, and notes."
+    },
+    "/users/{userId}/test_attempts/{attemptId}": {
+      "schema": { "$ref": "#/entities/TestAttempt" },
+      "description": "Immutable completed mock test, practice, LBA, and daily quiz results."
+    },
+    "/users/{userId}/timetable/{slotId}": {
+      "schema": { "$ref": "#/entities/TimetableSlot" },
+      "description": "Student personal weekly study timetable slots."
+    },
+    "/users/{userId}/chapter_progress/{chapterId}": {
+      "schema": { "$ref": "#/entities/ChapterProgress" },
+      "description": "Student chapter revision completion markers."
+    }
+  }
+}
