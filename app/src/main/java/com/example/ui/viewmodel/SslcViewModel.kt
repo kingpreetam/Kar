@@ -41,14 +41,29 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+import kotlin.math.roundToInt
+
 class SslcViewModel(
-    private val repository: SslcRepository,
+    private val repository: SslcRepository?,
     private val localDocDao: LocalDocumentDao,
     val pdfStorage: PdfStorageManager,
     val currentUserId: String,
     val currentUserDisplayName: String,
     val currentUserEmail: String
 ) : ViewModel() {
+
+    val isGuestMode: Boolean = repository == null || currentUserId.isBlank()
+
+    private val guestProfile = MutableStateFlow(
+        StudentProfile(
+            userId = "",
+            displayName = currentUserDisplayName.ifBlank { "Guest Student" }
+        )
+    )
+    private val guestBookmarks = MutableStateFlow<List<BookmarkItem>>(emptyList())
+    private val guestTestAttempts = MutableStateFlow<List<TestAttempt>>(emptyList())
+    private val guestTimetable = MutableStateFlow<List<TimetableSlot>>(emptyList())
+    private val guestChapterProgress = MutableStateFlow<List<ChapterProgress>>(emptyList())
 
     private val _userMessage = MutableStateFlow<String?>(null)
     val userMessage: StateFlow<String?> = _userMessage.asStateFlow()
@@ -100,41 +115,81 @@ class SslcViewModel(
             initialValue = initial
         )
 
-    val isAdmin: StateFlow<Boolean> = repository.observeIsAdmin(currentUserId)
-        .asSafeValue("isAdmin", false)
+    val isAdmin: StateFlow<Boolean> = if (repository != null && currentUserId.isNotBlank()) {
+        repository.observeIsAdmin(currentUserId).asSafeValue("isAdmin", false)
+    } else {
+        MutableStateFlow(false)
+    }
 
-    val admins: StateFlow<List<AdminRecord>> = repository.observeAdmins(currentUserId)
-        .asSafeValue("admins", emptyList())
+    val admins: StateFlow<List<AdminRecord>> = if (repository != null && currentUserId.isNotBlank()) {
+        repository.observeAdmins(currentUserId).asSafeValue("admins", emptyList())
+    } else {
+        MutableStateFlow(emptyList())
+    }
 
-    val languageConfig: StateFlow<LanguageConfig> = repository.observeLanguageConfig(currentUserId)
-        .asSafeValue("languageConfig", LanguageConfig())
+    val languageConfig: StateFlow<LanguageConfig> = if (repository != null && currentUserId.isNotBlank()) {
+        repository.observeLanguageConfig(currentUserId).asSafeValue("languageConfig", LanguageConfig())
+    } else {
+        MutableStateFlow(LanguageConfig())
+    }
 
-    val profileState: StateFlow<UiState<StudentProfile>> = repository.observeStudentProfile(currentUserId)
-        .asSafeUiState("profile", "Unable to load student profile.")
+    val profileState: StateFlow<UiState<StudentProfile>> = if (repository != null && currentUserId.isNotBlank()) {
+        repository.observeStudentProfile(currentUserId)
+            .asSafeUiState("profile", "Unable to load student profile.")
+    } else {
+        guestProfile.map<StudentProfile, UiState<StudentProfile>> { UiState.Success(it) }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), UiState.Success(guestProfile.value))
+    }
 
-    val profile: StateFlow<StudentProfile> = repository.observeStudentProfile(currentUserId)
-        .asSafeValue("profileVal", StudentProfile(userId = currentUserId, displayName = currentUserDisplayName))
+    val profile: StateFlow<StudentProfile> = if (repository != null && currentUserId.isNotBlank()) {
+        repository.observeStudentProfile(currentUserId)
+            .asSafeValue("profileVal", StudentProfile(userId = currentUserId, displayName = currentUserDisplayName))
+    } else {
+        guestProfile.asStateFlow()
+    }
 
-    val papersState: StateFlow<UiState<List<QuestionPaper>>> = repository.observePublishedPapers(currentUserId)
-        .asSafeUiState("papers", "Unable to load question papers.")
+    val papersState: StateFlow<UiState<List<QuestionPaper>>> = if (repository != null && currentUserId.isNotBlank()) {
+        repository.observePublishedPapers(currentUserId)
+            .asSafeUiState("papers", "Unable to load question papers.")
+    } else {
+        MutableStateFlow(UiState.Success(emptyList()))
+    }
 
-    val papers: StateFlow<List<QuestionPaper>> = repository.observePublishedPapers(currentUserId)
-        .asSafeValue("papersVal", emptyList())
+    val papers: StateFlow<List<QuestionPaper>> = if (repository != null && currentUserId.isNotBlank()) {
+        repository.observePublishedPapers(currentUserId).asSafeValue("papersVal", emptyList())
+    } else {
+        MutableStateFlow(emptyList())
+    }
 
-    val studyMaterials: StateFlow<List<StudyMaterial>> = repository.observePublishedStudyMaterials(currentUserId)
-        .asSafeValue("studyMaterials", emptyList())
+    val studyMaterials: StateFlow<List<StudyMaterial>> = if (repository != null && currentUserId.isNotBlank()) {
+        repository.observePublishedStudyMaterials(currentUserId).asSafeValue("studyMaterials", emptyList())
+    } else {
+        MutableStateFlow(emptyList())
+    }
 
-    val bookmarks: StateFlow<List<BookmarkItem>> = repository.observeBookmarks(currentUserId)
-        .asSafeValue("bookmarks", emptyList())
+    val bookmarks: StateFlow<List<BookmarkItem>> = if (repository != null && currentUserId.isNotBlank()) {
+        repository.observeBookmarks(currentUserId).asSafeValue("bookmarks", emptyList())
+    } else {
+        guestBookmarks.asStateFlow()
+    }
 
-    val testAttempts: StateFlow<List<TestAttempt>> = repository.observeTestAttempts(currentUserId)
-        .asSafeValue("testAttempts", emptyList())
+    val testAttempts: StateFlow<List<TestAttempt>> = if (repository != null && currentUserId.isNotBlank()) {
+        repository.observeTestAttempts(currentUserId).asSafeValue("testAttempts", emptyList())
+    } else {
+        guestTestAttempts.asStateFlow()
+    }
 
-    val timetable: StateFlow<List<TimetableSlot>> = repository.observeTimetable(currentUserId)
-        .asSafeValue("timetable", emptyList())
+    val timetable: StateFlow<List<TimetableSlot>> = if (repository != null && currentUserId.isNotBlank()) {
+        repository.observeTimetable(currentUserId).asSafeValue("timetable", emptyList())
+    } else {
+        guestTimetable.asStateFlow()
+    }
 
-    val chapterProgress: StateFlow<List<ChapterProgress>> = repository.observeChapterProgress(currentUserId)
-        .asSafeValue("chapterProgress", emptyList())
+    val chapterProgress: StateFlow<List<ChapterProgress>> = if (repository != null && currentUserId.isNotBlank()) {
+        repository.observeChapterProgress(currentUserId).asSafeValue("chapterProgress", emptyList())
+    } else {
+        guestChapterProgress.asStateFlow()
+    }
 
     val localDocuments: StateFlow<List<LocalDocumentEntity>> = localDocDao.observeAllDocuments()
         .asSafeValue("localDocs", emptyList())
@@ -143,11 +198,13 @@ class SslcViewModel(
         .asSafeValue("recentDocs", emptyList())
 
     init {
-        viewModelScope.launch {
-            repository.ensureStudentProfile(
-                userId = currentUserId,
-                defaultName = currentUserDisplayName.ifBlank { "SSLC Student" }
-            )
+        if (repository != null && currentUserId.isNotBlank()) {
+            viewModelScope.launch {
+                repository.ensureStudentProfile(
+                    userId = currentUserId,
+                    defaultName = currentUserDisplayName.ifBlank { "SSLC Student" }
+                )
+            }
         }
     }
 
@@ -200,8 +257,28 @@ class SslcViewModel(
         subtitle: String? = null
     ) {
         val current = isBookmarked(itemType, itemId)
+        val repo = repository
+        if (repo == null || isGuestMode) {
+            if (current) {
+                guestBookmarks.update { list -> list.filterNot { it.itemType == itemType && it.itemId == itemId } }
+                _userMessage.value = "Removed from Bookmarks"
+            } else {
+                val entry = BookmarkItem(
+                    id = "guest_${itemType}_${itemId}",
+                    userId = "",
+                    itemType = itemType,
+                    itemId = itemId,
+                    subjectId = subjectId,
+                    title = title.trim().take(200).ifBlank { "Saved Item" },
+                    subtitle = subtitle?.trim()?.take(240)?.takeIf { it.isNotEmpty() }
+                )
+                guestBookmarks.update { list -> listOf(entry) + list }
+                _userMessage.value = "Saved for this Guest session. Sign in to sync across devices."
+            }
+            return
+        }
         viewModelScope.launch {
-            val res = repository.toggleBookmark(
+            val res = repo.toggleBookmark(
                 userId = currentUserId,
                 itemType = itemType,
                 itemId = itemId,
@@ -225,8 +302,28 @@ class SslcViewModel(
         val nextDone = !currentlyDone
         val currentTotal = chapterProgress.value.count { it.completed }
         val newTotal = if (nextDone) currentTotal + 1 else (currentTotal - 1).coerceAtLeast(0)
+        val repo = repository
+        if (repo == null || isGuestMode) {
+            guestChapterProgress.update { list ->
+                val remaining = list.filterNot { it.chapterId == chapterId }
+                remaining + ChapterProgress(
+                    id = chapterId,
+                    userId = "",
+                    subjectId = subjectId,
+                    chapterId = chapterId,
+                    completed = nextDone
+                )
+            }
+            guestProfile.update { it.copy(completedChaptersCount = newTotal.toLong()) }
+            _userMessage.value = if (nextDone) {
+                "Chapter marked revised (Guest session)."
+            } else {
+                "Chapter marked in progress."
+            }
+            return
+        }
         viewModelScope.launch {
-            val res = repository.setChapterCompleted(
+            val res = repo.setChapterCompleted(
                 userId = currentUserId,
                 subjectId = subjectId,
                 chapterId = chapterId,
@@ -255,8 +352,44 @@ class SslcViewModel(
         durationSeconds: Int
     ) {
         val todayIso = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        val repo = repository
+        if (repo == null || isGuestMode) {
+            val safeTotal = totalQuestions.coerceAtLeast(1)
+            val scorePercent = ((correctCount.toDouble() / safeTotal.toDouble()) * 1000.0).roundToInt() / 10.0
+            val attempt = TestAttempt(
+                id = "guest_attempt_${System.currentTimeMillis()}",
+                userId = "",
+                testMode = testMode,
+                subjectId = subjectId,
+                subjectName = subjectName,
+                title = title.trim().take(160),
+                totalQuestions = safeTotal.toLong(),
+                correctCount = correctCount.toLong(),
+                incorrectCount = incorrectCount.toLong(),
+                unansweredCount = unansweredCount.toLong(),
+                scorePercent = scorePercent.coerceIn(0.0, 100.0),
+                durationSeconds = durationSeconds.coerceIn(0, 18000).toLong(),
+                status = "completed"
+            )
+            val updated = listOf(attempt) + guestTestAttempts.value
+            guestTestAttempts.value = updated
+            val avg = ((updated.sumOf { it.scorePercent } / updated.size) * 10.0).roundToInt() / 10.0
+            guestProfile.update { current ->
+                current.copy(
+                    totalMockTests = updated.size.toLong(),
+                    averageScorePercent = avg.coerceIn(0.0, 100.0),
+                    dailyQuizLastDate = if (testMode == "daily_quiz") todayIso else current.dailyQuizLastDate,
+                    studyStreakDays = if (testMode == "daily_quiz" && current.dailyQuizLastDate != todayIso) {
+                        current.studyStreakDays + 1L
+                    } else {
+                        current.studyStreakDays
+                    }
+                )
+            }
+            return
+        }
         viewModelScope.launch {
-            val res = repository.recordTestAttempt(
+            val res = repo.recordTestAttempt(
                 userId = currentUserId,
                 testMode = testMode,
                 subjectId = subjectId,
@@ -280,8 +413,14 @@ class SslcViewModel(
      * Called strictly inside UnityAdsShowCompletionState.COMPLETED callback.
      */
     fun grantVerifiedBonusPracticeReward() {
+        val repo = repository
+        if (repo == null || isGuestMode) {
+            guestProfile.update { it.copy(bonusPracticeUnlockedCount = it.bonusPracticeUnlockedCount + 1L) }
+            _userMessage.value = "Bonus Practice Set unlocked! Ready to start."
+            return
+        }
         viewModelScope.launch {
-            val res = repository.incrementBonusPracticeUnlocked(currentUserId)
+            val res = repo.incrementBonusPracticeUnlocked(currentUserId)
             res.onSuccess {
                 _userMessage.value = "Bonus Practice Set unlocked! Ready to start."
             }.onFailure { err ->
@@ -299,8 +438,36 @@ class SslcViewModel(
         topic: String,
         durationMinutes: Int
     ) {
+        val repo = repository
+        if (repo == null || isGuestMode) {
+            val cleanTopic = topic.trim().take(140)
+            val cleanTime = timeLabel.trim().take(40)
+            if (cleanTopic.isEmpty()) {
+                _userMessage.value = "Please enter a study topic."
+                return
+            }
+            if (cleanTime.length < 3) {
+                _userMessage.value = "Please enter a valid time slot."
+                return
+            }
+            val slot = TimetableSlot(
+                id = "guest_slot_${System.currentTimeMillis()}_${guestTimetable.value.size}",
+                userId = "",
+                dayOfWeek = dayOfWeek,
+                timeLabel = cleanTime,
+                subjectId = subjectId,
+                topic = cleanTopic,
+                durationMinutes = durationMinutes.coerceIn(5, 480).toLong(),
+                completed = false
+            )
+            guestTimetable.update { list ->
+                (list + slot).sortedWith(compareBy({ dayOrder(it.dayOfWeek) }, { it.timeLabel }))
+            }
+            _userMessage.value = "Study slot added for $dayOfWeek (Guest session)."
+            return
+        }
         viewModelScope.launch {
-            val res = repository.addTimetableSlot(
+            val res = repo.addTimetableSlot(
                 userId = currentUserId,
                 dayOfWeek = dayOfWeek,
                 timeLabel = timeLabel,
@@ -317,8 +484,15 @@ class SslcViewModel(
     }
 
     fun toggleTimetableSlot(slotId: String, completed: Boolean) {
+        val repo = repository
+        if (repo == null || isGuestMode) {
+            guestTimetable.update { list ->
+                list.map { if (it.id == slotId) it.copy(completed = completed) else it }
+            }
+            return
+        }
         viewModelScope.launch {
-            repository.toggleTimetableSlot(currentUserId, slotId, completed)
+            repo.toggleTimetableSlot(currentUserId, slotId, completed)
                 .onFailure { err ->
                     _userMessage.value = friendlyFirestoreMessage(err, "Failed to update slot.")
                 }
@@ -326,28 +500,55 @@ class SslcViewModel(
     }
 
     fun deleteTimetableSlot(slotId: String) {
+        val repo = repository
+        if (repo == null || isGuestMode) {
+            guestTimetable.update { list -> list.filterNot { it.id == slotId } }
+            _userMessage.value = "Study slot removed."
+            return
+        }
         viewModelScope.launch {
-            repository.deleteTimetableSlot(currentUserId, slotId)
+            repo.deleteTimetableSlot(currentUserId, slotId)
                 .onSuccess { _userMessage.value = "Study slot removed." }
                 .onFailure { err -> _userMessage.value = friendlyFirestoreMessage(err, "Failed to delete slot.") }
         }
     }
 
     fun createStarterTimetable() {
+        val starter = listOf(
+            Triple("Mon", "06:00 AM - 07:00 AM", "mathematics" to "Formula Revision & 5 Practice Problems"),
+            Triple("Tue", "06:00 AM - 07:00 AM", "science" to "Physics Numericals & Diagrams"),
+            Triple("Wed", "06:00 AM - 07:00 AM", "social_science" to "History Timeline & India Map Practice"),
+            Triple("Thu", "06:00 AM - 07:00 AM", "first_lang_english" to "Grammar, Letter Writing & Poem Memorization"),
+            Triple("Fri", "06:00 AM - 07:00 AM", "mathematics" to "Theorems (BPT, AA, Tangents) Step-by-Step"),
+            Triple("Sat", "04:00 PM - 06:00 PM", "science" to "Timed Practice Test & Answer Review"),
+            Triple("Sun", "09:30 AM - 12:30 PM", "mathematics" to "Weekly Revision & Mock Examination"),
+        )
+        val repo = repository
+        if (repo == null || isGuestMode) {
+            val now = System.currentTimeMillis()
+            val generated = starter.mapIndexed { idx, (day, time, subTopic) ->
+                TimetableSlot(
+                    id = "guest_starter_${now}_$idx",
+                    userId = "",
+                    dayOfWeek = day,
+                    timeLabel = time,
+                    subjectId = subTopic.first,
+                    topic = subTopic.second,
+                    durationMinutes = if (day == "Sun") 180L else if (day == "Sat") 120L else 60L,
+                    completed = false
+                )
+            }
+            guestTimetable.update { existing ->
+                (existing + generated).sortedWith(compareBy({ dayOrder(it.dayOfWeek) }, { it.timeLabel }))
+            }
+            _userMessage.value = "Created ${generated.size} weekly SSLC study slots (Guest session)."
+            return
+        }
         viewModelScope.launch {
             _isBusy.value = true
-            val starter = listOf(
-                Triple("Mon", "06:00 AM - 07:00 AM", "mathematics" to "Formula Revision & 5 Practice Problems"),
-                Triple("Tue", "06:00 AM - 07:00 AM", "science" to "Physics Numericals & Diagrams"),
-                Triple("Wed", "06:00 AM - 07:00 AM", "social_science" to "History Timeline & India Map Practice"),
-                Triple("Thu", "06:00 AM - 07:00 AM", "first_lang_english" to "Grammar, Letter Writing & Poem Memorization"),
-                Triple("Fri", "06:00 AM - 07:00 AM", "mathematics" to "Theorems (BPT, AA, Tangents) Step-by-Step"),
-                Triple("Sat", "04:00 PM - 06:00 PM", "science" to "Timed Practice Test & Answer Review"),
-                Triple("Sun", "09:30 AM - 12:30 PM", "mathematics" to "Weekly Revision & Mock Examination"),
-            )
             var added = 0
             starter.forEach { (day, time, subTopic) ->
-                val r = repository.addTimetableSlot(
+                val r = repo.addTimetableSlot(
                     userId = currentUserId,
                     dayOfWeek = day,
                     timeLabel = time,
@@ -374,10 +575,28 @@ class SslcViewModel(
         targetPercent: Int,
         adNonBehavioral: Boolean
     ) {
+        val repo = repository
+        if (repo == null || isGuestMode) {
+            UnityAdsManager.applyPrivacyMetadata(context, adNonBehavioral)
+            val cleanName = displayName.trim().take(80).ifBlank { "Guest Student" }
+            guestProfile.update { current ->
+                current.copy(
+                    displayName = cleanName,
+                    schoolName = schoolName?.trim()?.take(120)?.takeIf { it.isNotEmpty() },
+                    selectedFirstLang = firstLang.trim().take(60).ifBlank { "First Language English" },
+                    selectedSecondLang = secondLang.trim().take(60).ifBlank { "Kannada" },
+                    selectedThirdLang = thirdLang.trim().take(60).ifBlank { "Hindi" },
+                    targetPercent = targetPercent.coerceIn(35, 100).toLong(),
+                    adNonBehavioral = adNonBehavioral
+                )
+            }
+            _userMessage.value = "Preferences updated for this Guest session."
+            return
+        }
         viewModelScope.launch {
             _isBusy.value = true
             UnityAdsManager.applyPrivacyMetadata(context, adNonBehavioral)
-            val res = repository.updateStudentProfileSettings(
+            val res = repo.updateStudentProfileSettings(
                 userId = currentUserId,
                 displayName = displayName,
                 schoolName = schoolName,
@@ -394,6 +613,10 @@ class SslcViewModel(
                 _userMessage.value = friendlyFirestoreMessage(err, err.message ?: "Failed to update profile.")
             }
         }
+    }
+
+    private fun dayOrder(day: String): Int = when (day) {
+        "Mon" -> 0; "Tue" -> 1; "Wed" -> 2; "Thu" -> 3; "Fri" -> 4; "Sat" -> 5; else -> 6
     }
 
     // --- PDF DOWNLOADS, IMPORT, EXPORT & READING PROGRESS ---
@@ -615,6 +838,11 @@ class SslcViewModel(
         solutionText: String?,
         onSaved: () -> Unit
     ) {
+        val repo = repository
+        if (repo == null || isGuestMode) {
+            _userMessage.value = "Administrator uploads require signing in with Google."
+            return
+        }
         viewModelScope.launch {
             _isBusy.value = true
             var savedFileName = existingLocalFileName
@@ -644,7 +872,7 @@ class SslcViewModel(
                 }
             }
 
-            val res = repository.saveQuestionPaper(
+            val res = repo.saveQuestionPaper(
                 existingPaperId = existingPaperId,
                 title = title,
                 category = category,
@@ -696,8 +924,13 @@ class SslcViewModel(
     }
 
     fun adminDeletePaper(paperId: String) {
+        val repo = repository
+        if (repo == null || isGuestMode) {
+            _userMessage.value = "Administrator actions require signing in with Google."
+            return
+        }
         viewModelScope.launch {
-            repository.deleteQuestionPaper(paperId)
+            repo.deleteQuestionPaper(paperId)
                 .onSuccess { _userMessage.value = "Question paper deleted." }
                 .onFailure { err -> _userMessage.value = friendlyFirestoreMessage(err, "Failed to delete paper.") }
         }
@@ -717,9 +950,14 @@ class SslcViewModel(
         marks: Int,
         onSaved: () -> Unit
     ) {
+        val repo = repository
+        if (repo == null || isGuestMode) {
+            _userMessage.value = "Administrator actions require signing in with Google."
+            return
+        }
         viewModelScope.launch {
             _isBusy.value = true
-            val res = repository.saveStudyMaterial(
+            val res = repo.saveStudyMaterial(
                 existingId = existingId,
                 subjectId = subjectId,
                 chapterId = chapterId,
@@ -744,8 +982,13 @@ class SslcViewModel(
     }
 
     fun adminDeleteStudyMaterial(materialId: String) {
+        val repo = repository
+        if (repo == null || isGuestMode) {
+            _userMessage.value = "Administrator actions require signing in with Google."
+            return
+        }
         viewModelScope.launch {
-            repository.deleteStudyMaterial(materialId)
+            repo.deleteStudyMaterial(materialId)
                 .onSuccess { _userMessage.value = "Study material deleted." }
                 .onFailure { err -> _userMessage.value = friendlyFirestoreMessage(err, "Failed to delete material.") }
         }
@@ -758,9 +1001,14 @@ class SslcViewModel(
         thirdLangLabel: String,
         examDateEpochMillis: Long
     ) {
+        val repo = repository
+        if (repo == null || isGuestMode) {
+            _userMessage.value = "Administrator actions require signing in with Google."
+            return
+        }
         viewModelScope.launch {
             _isBusy.value = true
-            val res = repository.saveLanguageConfig(
+            val res = repo.saveLanguageConfig(
                 enabledSubjectIds, firstLangLabel, secondLangLabel, thirdLangLabel, examDateEpochMillis
             )
             _isBusy.value = false
@@ -770,9 +1018,14 @@ class SslcViewModel(
     }
 
     fun adminAddDelegatedAdmin(uid: String, email: String, label: String, onDone: () -> Unit) {
+        val repo = repository
+        if (repo == null || isGuestMode) {
+            _userMessage.value = "Administrator actions require signing in with Google."
+            return
+        }
         viewModelScope.launch {
             _isBusy.value = true
-            val res = repository.addAdmin(uid, email, label)
+            val res = repo.addAdmin(uid, email, label)
             _isBusy.value = false
             res.onSuccess {
                 _userMessage.value = "Administrator added."
@@ -784,8 +1037,13 @@ class SslcViewModel(
     }
 
     fun adminRemoveDelegatedAdmin(uid: String) {
+        val repo = repository
+        if (repo == null || isGuestMode) {
+            _userMessage.value = "Administrator actions require signing in with Google."
+            return
+        }
         viewModelScope.launch {
-            repository.removeAdmin(uid)
+            repo.removeAdmin(uid)
                 .onSuccess { _userMessage.value = "Administrator access revoked." }
                 .onFailure { err -> _userMessage.value = friendlyFirestoreMessage(err, "Could not revoke admin.") }
         }

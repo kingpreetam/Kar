@@ -111,6 +111,7 @@ fun HomeScreen(
     onOpenTimetable: () -> Unit,
     onOpenAdminPanel: () -> Unit,
     onResumePdf: (LocalDocumentEntity) -> Unit,
+    onRequestSignIn: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val profile by viewModel.profile.collectAsStateWithLifecycle()
@@ -234,6 +235,54 @@ fun HomeScreen(
                                 text = "Goal ${profile.targetPercent}%",
                                 style = MaterialTheme.typography.labelLarge,
                                 color = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        if (viewModel.isGuestMode) {
+            item {
+                Card(
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f)
+                    ),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.25f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("home_guest_mode_banner")
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.guest_mode_home_title),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                            Text(
+                                text = stringResource(R.string.guest_mode_home_subtitle),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f)
+                            )
+                        }
+                        Button(
+                            onClick = onRequestSignIn,
+                            shape = RoundedCornerShape(10.dp),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                            modifier = Modifier.testTag("home_guest_sign_in_btn")
+                        ) {
+                            Text(
+                                text = stringResource(R.string.guest_sign_in_action),
+                                style = MaterialTheme.typography.labelLarge
                             )
                         }
                     }

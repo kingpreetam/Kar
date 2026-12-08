@@ -98,6 +98,11 @@ import com.example.ui.theme.RoyalBlue
 import com.example.ui.theme.SapphireBlue
 import com.example.ui.theme.ScholarTeal
 import com.example.ui.theme.WarmGold
+import androidx.compose.material.icons.filled.Login
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.credentials.CredentialManager
+import com.example.ui.auth.onGoogleSignInClicked
 import com.example.ui.viewmodel.SslcViewModel
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -109,9 +114,13 @@ fun ProfileScreen(
     onOpenHistory: () -> Unit,
     onOpenDownloads: () -> Unit,
     onSignOut: () -> Unit,
+    onExitGuestToSignIn: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val credentialManager = remember(context) { CredentialManager.create(context) }
+    val isGuest = viewModel.isGuestMode
     val profile by viewModel.profile.collectAsStateWithLifecycle()
     val isAdmin by viewModel.isAdmin.collectAsStateWithLifecycle()
     val langConfig by viewModel.languageConfig.collectAsStateWithLifecycle()
@@ -129,6 +138,8 @@ fun ProfileScreen(
 
     var showEditDialog by remember { mutableStateOf(false) }
     var showSignOutDialog by remember { mutableStateOf(false) }
+    var isSigningIn by remember { mutableStateOf(false) }
+    var signInError by remember { mutableStateOf<String?>(null) }
 
     val enabledSubjects = remember(langConfig) {
         val allowed = langConfig.enabledSubjectIds.toSet()
@@ -237,7 +248,20 @@ fun ProfileScreen(
                                             modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
                                         )
                                     }
-                                    if (isAdmin) {
+                                    if (isGuest) {
+                                        Surface(
+                                            color = WarmGold,
+                                            shape = CircleShape
+                                        ) {
+                                            Text(
+                                                text = "GUEST",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = DeepNavy,
+                                                fontWeight = FontWeight.Bold,
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                            )
+                                        }
+                                    } else if (isAdmin) {
                                         Surface(
                                             color = WarmGold,
                                             shape = CircleShape
@@ -321,7 +345,11 @@ fun ProfileScreen(
         item {
             SectionHeader(
                 title = "Study Progress & Performance",
-                subtitle = "Synced privately to your Google account"
+                subtitle = if (isGuest) {
+                    "Local guest session • Sign in with Google to sync across devices"
+                } else {
+                    "Synced privately to your Google account"
+                }
             )
             Spacer(Modifier.height(10.dp))
             Card(
@@ -593,9 +621,98 @@ fun ProfileScreen(
             }
         }
 
-        // Administrator Panel Card
+        // Guest Optional Cloud Sync Card / Administrator Panel Card
         item {
-            if (isAdmin) {
+            if (isGuest) {
+                Card(
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
+                    ),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("profile_guest_signin_card")
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text(
+                            text = stringResource(R.string.guest_profile_card_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = stringResource(R.string.guest_profile_card_desc),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.88f)
+                        )
+                        if (!signInError.isNullOrBlank()) {
+                            Spacer(Modifier.height(10.dp))
+                            Surface(
+                                color = MaterialTheme.colorScheme.errorContainer,
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(
+                                    text = signInError ?: "",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onErrorContainer,
+                                    modifier = Modifier.padding(10.dp)
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(12.dp))
+                        Button(
+                            onClick = {
+                                signInError = null
+                                isSigningIn = true
+                                onGoogleSignInClicked(
+                                    context = context,
+                                    credentialManager = credentialManager,
+                                    onAuthSuccess = {
+                                        isSigningIn = false
+                                        viewModel.postMessage("Signed in with Google!")
+                                    },
+                                    onAuthError = { msg ->
+                                        isSigningIn = false
+                                        signInError = msg
+                                    },
+                                    scope = scope,
+                                    onAuthCancelled = {
+                                        isSigningIn = false
+                                        signInError = "Sign-in was cancelled. You can stay in Guest Mode or try again."
+                                    }
+                                )
+                            },
+                            enabled = !isSigningIn,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .testTag("profile_google_sign_in_btn")
+                        ) {
+                            if (isSigningIn) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(18.dp),
+                                    color = MaterialTheme.colorScheme.onPrimary,
+                                    strokeWidth = 2.dp
+                                )
+                                Spacer(Modifier.width(10.dp))
+                                Text("Signing in…")
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Filled.Login,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(stringResource(R.string.sign_in_google))
+                            }
+                        }
+                    }
+                }
+            } else if (isAdmin) {
                 Card(
                     shape = RoundedCornerShape(20.dp),
                     colors = CardDefaults.cardColors(
@@ -803,31 +920,58 @@ fun ProfileScreen(
             }
         }
 
-        // Sign Out Action
+        // Sign Out / Open Sign-In Screen Action
         item {
-            OutlinedButton(
-                onClick = { showSignOutDialog = true },
-                shape = RoundedCornerShape(14.dp),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.55f)),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = MaterialTheme.colorScheme.error
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp)
-                    .testTag("profile_sign_out_btn")
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.Logout,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = stringResource(R.string.sign_out),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold
-                )
+            if (isGuest) {
+                OutlinedButton(
+                    onClick = onExitGuestToSignIn,
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = MaterialTheme.colorScheme.primary
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(50.dp)
+                        .testTag("profile_open_signin_screen_btn")
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Login,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.guest_open_signin_screen),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            } else {
+                OutlinedButton(
+                    onClick = { showSignOutDialog = true },
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.55f)),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(50.dp)
+                        .testTag("profile_sign_out_btn")
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.Logout,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.sign_out),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
             }
             Spacer(Modifier.height(8.dp))
             CreatorCreditFooter()

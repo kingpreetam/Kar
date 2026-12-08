@@ -61,13 +61,18 @@ jobs:
         with:
           gradle-version: '9.3.1'
 
-      - name: Create temporary debug keystore
+      - name: Restore or create debug keystore
         shell: bash
+        env:
+          DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
         run: |
           set -euo pipefail
           KEYSTORE_PATH="./debug.keystore"
           if [[ -f "${KEYSTORE_PATH}" ]]; then
             echo "Debug keystore already exists at ${KEYSTORE_PATH}; skipping generation."
+          elif [[ -n "${DEBUG_KEYSTORE_BASE64:-}" ]]; then
+            printf '%s' "${DEBUG_KEYSTORE_BASE64}" | base64 -d > "${KEYSTORE_PATH}"
+            echo "Restored debug keystore from DEBUG_KEYSTORE_BASE64 secret."
           else
             KEYTOOL_BIN="${JAVA_HOME}/bin/keytool"
             if [[ ! -x "${KEYTOOL_BIN}" ]]; then
@@ -84,11 +89,32 @@ jobs:
               -keysize 2048 \
               -validity 10000 \
               -noprompt >/dev/null 2>&1
-            echo "Temporary debug keystore generated."
+            echo "Temporary debug keystore generated (register a fixed DEBUG_KEYSTORE_BASE64 secret for Google Sign-In)."
           fi
           if [[ ! -f "${KEYSTORE_PATH}" || ! -s "${KEYSTORE_PATH}" ]]; then
-            echo "::error::Temporary debug keystore could not be created at ${KEYSTORE_PATH}."
+            echo "::error::Debug keystore could not be prepared at ${KEYSTORE_PATH}."
             exit 1
+          fi
+
+      - name: Restore optional google-services.json from secret
+        shell: bash
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          set -euo pipefail
+          GS_PATH="app/google-services.json"
+          if [[ -f "${GS_PATH}" ]]; then
+            echo "Found committed ${GS_PATH}."
+          elif [[ -n "${GOOGLE_SERVICES_JSON:-}" ]]; then
+            TRIMMED="$(printf '%s' "${GOOGLE_SERVICES_JSON}" | sed 's/^[[:space:]]*//')"
+            if [[ "${TRIMMED}" == \{* ]]; then
+              printf '%s' "${GOOGLE_SERVICES_JSON}" > "${GS_PATH}"
+            else
+              printf '%s' "${GOOGLE_SERVICES_JSON}" | base64 -d > "${GS_PATH}"
+            fi
+            echo "Restored ${GS_PATH} from GOOGLE_SERVICES_JSON secret."
+          else
+            echo "::warning::app/google-services.json is not present. APK will build with Guest Mode enabled; add app/google-services.json (or GOOGLE_SERVICES_JSON secret) to enable Google Sign-In."
           fi
 
       - name: Accept Android SDK licenses

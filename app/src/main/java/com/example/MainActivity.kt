@@ -183,6 +183,13 @@ private fun SslcMasterRoot(application: Application) {
         if (firebaseReady) Firebase.auth.currentUser else null
     }
     val currentUser by authUserFlow.collectAsStateWithLifecycle(initialValue = initialUser)
+    var isGuestMode by remember { mutableStateOf(false) }
+
+    LaunchedEffect(currentUser) {
+        if (currentUser != null) {
+            isGuestMode = false
+        }
+    }
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -190,7 +197,36 @@ private fun SslcMasterRoot(application: Application) {
     ) {
         when {
             showSplash -> SplashScreenView()
-            currentUser == null -> AuthScreen(onAuthSuccess = { /* AuthStateListener drives navigation */ })
+            currentUser == null && !isGuestMode -> AuthScreen(
+                onAuthSuccess = { isGuestMode = false },
+                onContinueAsGuest = { isGuestMode = true }
+            )
+            currentUser == null && isGuestMode -> {
+                key("guest_session") {
+                    val guestFactory = remember {
+                        viewModelFactory {
+                            initializer {
+                                SslcViewModel(
+                                    repository = null,
+                                    localDocDao = LocalDocumentDatabase.getInstance(application).documentDao(),
+                                    pdfStorage = PdfStorageManager(application),
+                                    currentUserId = "",
+                                    currentUserDisplayName = "Guest Student",
+                                    currentUserEmail = ""
+                                )
+                            }
+                        }
+                    }
+                    val guestViewModel: SslcViewModel = viewModel(
+                        key = "sslc_vm_guest",
+                        factory = guestFactory
+                    )
+                    AuthenticatedAppShell(
+                        viewModel = guestViewModel,
+                        onRequestSignIn = { isGuestMode = false }
+                    )
+                }
+            }
             else -> {
                 val user = currentUser!!
                 key(user.uid) {
@@ -212,7 +248,10 @@ private fun SslcMasterRoot(application: Application) {
                         key = "sslc_vm_${user.uid}",
                         factory = factory
                     )
-                    AuthenticatedAppShell(viewModel = sslcViewModel)
+                    AuthenticatedAppShell(
+                        viewModel = sslcViewModel,
+                        onRequestSignIn = { isGuestMode = false }
+                    )
                 }
             }
         }
@@ -220,7 +259,10 @@ private fun SslcMasterRoot(application: Application) {
 }
 
 @Composable
-private fun AuthenticatedAppShell(viewModel: SslcViewModel) {
+private fun AuthenticatedAppShell(
+    viewModel: SslcViewModel,
+    onRequestSignIn: () -> Unit
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
@@ -378,6 +420,7 @@ private fun AuthenticatedAppShell(viewModel: SslcViewModel) {
                                 onOpenTimetable = { activeSubScreen = SubScreen.StudyTimetable },
                                 onOpenAdminPanel = { activeSubScreen = SubScreen.AdminPanel() },
                                 onResumePdf = { doc -> activeSubScreen = SubScreen.PdfViewer(doc) },
+                                onRequestSignIn = onRequestSignIn,
                                 modifier = contentModifier
                             )
 
@@ -420,10 +463,12 @@ private fun AuthenticatedAppShell(viewModel: SslcViewModel) {
                                 onOpenDownloads = { currentTab = MainTab.DOWNLOADS },
                                 onSignOut = {
                                     signOutUser(
+                                        context = context,
                                         credentialManager = credentialManager,
                                         scope = scope
                                     )
                                 },
+                                onExitGuestToSignIn = onRequestSignIn,
                                 modifier = contentModifier
                             )
                         }

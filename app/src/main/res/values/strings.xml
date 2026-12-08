@@ -10,11 +10,19 @@
     <string name="nav_downloads">Downloads</string>
     <string name="nav_profile">Profile</string>
 
-    <!-- Auth -->
+    <!-- Auth & Guest Mode -->
     <string name="sign_in_title">Welcome to SSLC Master 2027</string>
-    <string name="sign_in_subtitle">Sign in with Google to sync your study progress, bookmarks, timetable, mock test scores, and authorized administrator uploads.</string>
+    <string name="sign_in_subtitle">Optionally sign in with Google to sync your study progress, bookmarks, timetable, mock test scores, and authorized admin uploads — or jump right in as a guest.</string>
     <string name="sign_in_google">Sign in with Google</string>
-    <string name="sign_in_privacy_note">English Medium Only • Private Student Data • Zero Fake Papers</string>
+    <string name="continue_as_guest">Continue as Guest</string>
+    <string name="guest_mode_label">Guest Mode</string>
+    <string name="guest_mode_home_title">Studying in Guest Mode</string>
+    <string name="guest_mode_home_subtitle">All bundled notes, formulas, quizzes &amp; offline PDFs are ready. Sign in anytime to sync progress.</string>
+    <string name="guest_sign_in_action">Sign In</string>
+    <string name="guest_profile_card_title">Optional Cloud Sync</string>
+    <string name="guest_profile_card_desc">Sign in with Google to back up your bookmarks, syllabus progress, timetable, and mock test scores across devices, or access cloud-uploaded papers.</string>
+    <string name="guest_open_signin_screen">Open Sign-In Screen</string>
+    <string name="sign_in_privacy_note">English Medium Only • Optional Google Sign-In • Zero Fake Papers</string>
     <string name="sign_out">Sign Out</string>
 
     <!-- Dashboard -->
