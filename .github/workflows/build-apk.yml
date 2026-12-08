@@ -91,6 +91,18 @@ jobs:
             exit 1
           fi
 
+      - name: Accept Android SDK licenses
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          if [[ -n "${SDK_DIR}" && -x "${SDK_DIR}/cmdline-tools/latest/bin/sdkmanager" ]]; then
+            yes | "${SDK_DIR}/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
+            echo "Android SDK licenses accepted."
+          else
+            echo "sdkmanager not found; continuing with runner default Android SDK."
+          fi
+
       - name: Build debug APK
         id: build_apk
         shell: bash
@@ -273,6 +285,9 @@ jobs:
               fi
               if [[ "${ARTIFACT_OUTCOME}" == "success" ]]; then
                 echo "- **Backup Artifact:** \`app-debug-apk\` remains available in GitHub Actions artifacts."
+              fi
+              if [[ ! -f "app/google-services.json" ]]; then
+                echo "- **Hint:** \`app/google-services.json\` is missing from the repository."
               fi
               echo "- The new APK is not confirmed under the latest direct-release link."
             } >> "${GITHUB_STEP_SUMMARY}"

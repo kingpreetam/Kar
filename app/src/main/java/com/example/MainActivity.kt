@@ -99,6 +99,7 @@ import com.example.ui.screens.SubjectDetailScreen
 import com.example.ui.theme.SslcMasterTheme
 import com.example.ui.viewmodel.SslcViewModel
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.auth
@@ -161,8 +162,14 @@ private fun SslcMasterRoot(application: Application) {
         showSplash = false
     }
 
-    val authUserFlow = remember {
+    val firebaseReady = remember { FirebaseApp.getApps(application).isNotEmpty() }
+    val authUserFlow = remember(firebaseReady) {
         callbackFlow<FirebaseUser?> {
+            if (!firebaseReady) {
+                trySend(null)
+                awaitClose { }
+                return@callbackFlow
+            }
             val auth = Firebase.auth
             trySend(auth.currentUser)
             val listener = FirebaseAuth.AuthStateListener { firebaseAuth ->
@@ -172,7 +179,10 @@ private fun SslcMasterRoot(application: Application) {
             awaitClose { auth.removeAuthStateListener(listener) }
         }
     }
-    val currentUser by authUserFlow.collectAsStateWithLifecycle(initialValue = Firebase.auth.currentUser)
+    val initialUser = remember(firebaseReady) {
+        if (firebaseReady) Firebase.auth.currentUser else null
+    }
+    val currentUser by authUserFlow.collectAsStateWithLifecycle(initialValue = initialUser)
 
     Surface(
         modifier = Modifier.fillMaxSize(),
